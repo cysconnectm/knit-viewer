@@ -1,0 +1,36 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest      # Apple 칩(M1·M2…) Mac
+            arch: apple-silicon
+          - runner: macos-15-intel    # Intel Mac
+            arch: intel
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install pywebview pyinstaller pillow
+      - name: Build app
+        run: |
+          pyinstaller --noconfirm --windowed --name KnitViewer \
+            --icon icon.ico --add-data "web:web" \
+            --osx-bundle-identifier io.github.cysconnectm.knitviewer \
+            app.py
+          ditto -c -k --keepParent dist/KnitViewer.app KnitViewer-mac-${{ matrix.arch }}.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KnitViewer-mac-${{ matrix.arch }}
+          path: KnitViewer-mac-${{ matrix.arch }}.zip

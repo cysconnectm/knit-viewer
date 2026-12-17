@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>뜨개 도안 뷰어</title>
+<style>
+:root{color-scheme:light dark;
+  --bg:#e4e2de;--bar:#ffffff;--line:#dcdad6;--ink:#22252a;--mut:#6b7078;--hov:#f0eeeb;
+  --strip:#d3d0ca;--tabhov:rgba(255,255,255,.45);--thumb:#f3f1ee;
+  --acc:#e5533c;--accInk:#fff}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#202124;--bar:#2b2c30;--line:#3c3d42;--ink:#eceef1;--mut:#a3a8b0;--hov:#3a3b40;
+  --strip:#161719;--tabhov:rgba(43,44,48,.45);--thumb:#35363b}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 "Segoe UI","Malgun Gothic",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;user-select:none}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
+
+button,.btn{font:inherit;color:var(--ink);background:none;border:0;border-radius:6px;height:34px;min-width:34px;padding:0 8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+button:hover,.btn:hover{background:var(--hov)}
+button:disabled{opacity:.35;cursor:default;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.pri{background:var(--acc);color:var(--accInk);font-weight:600;padding:0 14px}
+.pri:hover{background:#d0442e}
+.out{border:1px solid var(--line);padding:0 10px}
+.mut{color:var(--mut)}
+
+/* 탭 */
+#tabbar{height:40px;flex:none;display:flex;align-items:flex-end;gap:2px;padding:0 8px;background:var(--strip)}
+#tabs{display:flex;align-items:flex-end;gap:2px;min-width:0;overflow:hidden}
+.tab,#home{height:34px;display:flex;align-items:center;gap:6px;border-radius:8px 8px 0 0;cursor:pointer;color:var(--mut)}
+#home{padding:0 12px;flex:none}
+.tab{padding:0 4px 0 12px;width:200px;flex:0 1 200px;min-width:90px}
+.tab:hover,#home:hover{background:var(--tabhov);color:var(--ink)}
+.tab.on{background:var(--bar);color:var(--ink)}
+#home.on{background:var(--bg);color:var(--ink)}
+.tab span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab .x{height:24px;min-width:24px;padding:0;border-radius:5px;opacity:0}
+.tab .x svg{width:14px;height:14px}
+.tab:hover .x,.tab.on .x{opacity:1}
+#plus{height:30px;min-width:30px;padding:0;margin:0 0 2px 2px;flex:none;color:var(--mut)}
+#plus:hover{color:var(--ink)}
+
+/* 도구 막대 */
+header{height:52px;flex:none;background:var(--bar);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 10px;z-index:10}
+.sep{width:1px;height:26px;background:var(--line);margin:0 6px}
+.sp{flex:1}
+#pg{width:44px;height:30px;font:inherit;text-align:center;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+#zm{min-width:58px;font-variant-numeric:tabular-nums}
+#props{display:flex;align-items:center;gap:10px;padding-left:4px}
+#tgt{font-size:12px;color:var(--mut);width:5.4em;text-align:right}
+#tgt.on{color:var(--acc);font-weight:600}
+.sw{position:relative}
+#swb{width:34px;padding:0}
+#swb i{width:20px;height:20px;border-radius:50%;border:2px solid var(--bar);box-shadow:0 0 0 1px var(--line)}
+#pal{position:absolute;top:40px;left:-60px;background:var(--bar);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;grid-template-columns:repeat(4,28px);gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:20}
+#pal button{width:28px;height:28px;min-width:0;border-radius:50%;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+#pal button.on{box-shadow:0 0 0 2px var(--bar),0 0 0 4px var(--ink)}
+#pal label{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--mut);cursor:pointer}
+#pal input{width:44px;height:26px;border:1px solid var(--line);border-radius:6px;padding:1px;background:none;cursor:pointer}
+label.rg{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);white-space:nowrap}
+input[type=range]{width:84px;accent-color:var(--acc)}
+.val{width:2.8em;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* 도안 화면 (탭마다 하나) */
+#views{flex:1;position:relative;display:flex;min-height:0}
+.view{flex:1;overflow:auto;position:relative}
+.pages{display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;width:max-content;min-width:100%}
+.pw{position:relative;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.pw canvas{position:absolute;inset:0;width:100%;height:100%}
+.gl{position:absolute;z-index:5;touch-action:none;display:flex;align-items:center;justify-content:center}
+.gl.h{left:0;right:0;transform:translateY(-50%);cursor:ns-resize}
+.gl.v{top:0;bottom:0;transform:translateX(-50%);cursor:ew-resize}
+.gl i{display:block;pointer-events:none}
+.gl.h i{width:100%}.gl.v i{height:100%}
+.gl.on i{outline:2px dashed var(--acc);outline-offset:3px}
+.gl.on.moving i{outline:none}
+.view.hide .gl{display:none}
+
+/* 프로젝트 목록 */
+#homeview{flex:1;overflow:auto;padding:32px 40px 48px}
+.hd{display:flex;align-items:center;gap:12px;max-width:1180px;margin:0 auto 24px}
+.hd h1{margin:0;font-size:24px;font-weight:700}
+.hd .pri{height:38px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:20px;max-width:1180px;margin:0 auto}
+.card{background:var(--bar);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;position:relative}
+.card:hover{box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.th{aspect-ratio:3/4;background:var(--thumb);border-bottom:1px solid var(--line);overflow:hidden}
+.th img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.meta{padding:10px 12px 12px}
+.name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:20px}
+.name input{width:100%;font:inherit;font-weight:600;height:24px;margin:-2px 0;padding:0 4px;border:1px solid var(--acc);border-radius:4px;background:var(--bg);color:var(--ink)}
+.sub{font-size:12px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acts{position:absolute;top:8px;right:8px;display:flex;gap:4px;opacity:0}
+.card:hover .acts{opacity:1}
+.acts button{background:var(--bar);box-shadow:0 1px 4px rgba(0,0,0,.25);height:30px;min-width:30px;padding:0}
+.acts button:hover{background:var(--hov)}
+#none{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;padding:60px 24px}
+#none p{margin:0;color:var(--mut)}
+#none .pri{height:44px;padding:0 22px;font-size:15px}
+#keys{display:grid;grid-template-columns:auto auto;gap:6px 14px;font-size:13px;color:var(--mut);text-align:left;margin-top:16px;align-items:center}
+#keys>:nth-child(odd){justify-self:end}
+kbd{font:12px "Segoe UI",sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--ink);background:var(--bar)}
+body.drop::after{content:"";position:fixed;inset:8px;border:3px dashed var(--acc);border-radius:12px;pointer-events:none;z-index:50}
+
+/* 대화 상자 */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:100}
+#mbox{background:var(--bar);border-radius:12px;padding:22px 22px 18px;width:380px;box-shadow:0 16px 48px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:12px}
+#mbox h2{margin:0;font-size:17px}
+#mbox p{margin:0;color:var(--mut);font-size:13px;word-break:break-all}
+#mi{font:inherit;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);user-select:text}
+#mi:focus{outline:2px solid var(--acc);outline-offset:-1px;border-color:transparent}
+.mb{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.mb button{height:36px;padding:0 16px}
+#mc{border:1px solid var(--line)}
+#mo.danger{background:#c8372a}
+</style>
+</head>
+<body>
+<div id="tabbar">
+  <div id="home" title="프로젝트 목록"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>프로젝트</div>
+  <div id="tabs"></div>
+  <button id="plus" title="새 프로젝트 (Ctrl+O)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+<header id="tools" hidden>
+  <button id="prev" title="이전 페이지 (PageUp)"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <input id="pg" value="-" aria-label="페이지 번호"><span class="mut" id="pn">/ -</span>
+  <button id="next" title="다음 페이지 (PageDown)"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  <div class="sep"></div>
+  <button id="zo" title="축소 (Ctrl+−)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button id="zm" title="100%로 보기 (Ctrl+0)">100%</button>
+  <button id="zi" title="확대 (Ctrl++)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="fit" title="폭 맞춤"><svg viewBox="0 0 24 24"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg></button>
+  <button id="rot" title="시계 방향 회전"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button>
+  <div class="sep"></div>
+  <button class="out" id="addH" title="가로선 추가 (H)"><svg viewBox="0 0 24 24"><path d="M3 12h18"/></svg>가로선</button>
+  <button class="out" id="addV" title="세로선 추가 (V)"><svg viewBox="0 0 24 24"><path d="M12 3v18"/></svg>세로선</button>
+  <button id="eye" title="안내선 숨기기/보이기"></button>
+  <div class="sp"></div>
+  <div id="props">
+    <span id="tgt">새 선</span>
+    <div class="sw">
+      <button id="swb" title="색상"><i id="swc"></i></button>
+      <div id="pal" hidden></div>
+    </div>
+    <label class="rg">두께<input type="range" id="th" min="1" max="60"><span class="val" id="thv"></span></label>
+    <label class="rg">투명도<input type="range" id="op" min="5" max="95"><span class="val" id="opv"></span></label>
+    <button id="del" title="선 삭제 (Delete)" disabled><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+  </div>
+</header>
+<div id="views">
+  <section id="homeview">
+    <div class="hd">
+      <h1>프로젝트</h1>
+      <div class="sp"></div>
+      <button class="pri" id="newp"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>새 프로젝트</button>
+    </div>
+    <div id="grid"></div>
+    <div id="none" hidden>
+      <p id="msg">PDF 도안으로 프로젝트를 만드세요. 이 창에 PDF를 끌어다 놓아도 됩니다.</p>
+      <button class="pri" id="newp2">PDF로 프로젝트 만들기</button>
+      <div id="keys">
+        <kbd>H</kbd><span>가로선 추가</span>
+        <kbd>V</kbd><span>세로선 추가</span>
+        <span><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></span><span>선택한 선 한 칸씩 이동 (Shift: 크게)</span>
+        <kbd>Delete</kbd><span>선택한 선 삭제</span>
+        <span><kbd>Ctrl</kbd> + 휠</span><span>확대·축소</span>
+        <span><kbd>Ctrl</kbd> + <kbd>Tab</kbd></span><span>다음 프로젝트 탭</span>
+      </div>
+    </div>
+  </section>
+</div>
+<div id="modal" hidden>
+  <form id="mbox">
+    <h2 id="mt"></h2>
+    <p id="mp"></p>
+    <input id="mi" autocomplete="off" spellcheck="false">
+    <div class="mb"><button type="button" id="mc">취소</button><button class="pri" id="mo">확인</button></div>
+  </form>
+</div>
+<input type="file" id="file" accept="application/pdf,.pdf" hidden>
+<script src="pdf.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const views = $('views');
+const lib = window.pdfjsLib;
+if (lib) lib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+const PDF_OPT = { cMapUrl: 'cmaps/', cMapPacked: true, standardFontDataUrl: 'standard_fonts/' };
+const COLORS = ['#ff3b6b', '#ff8a00', '#ffd400', '#2fbf71', '#18b4d8', '#2f6bff', '#8b4dff', '#222222'];
+const ICON = {
+  x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  pen: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  bin: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  eye: '<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.6M6.3 6.3A17 17 0 0 0 2 12s4 7 10 7a9.6 9.6 0 0 0 4.2-1"/></svg>',
+};
+
+/* db: 프로젝트 목록. items[]: {id, name, file, size, pages, created, opened, thumb, state}
+   state: {lines, page, scale, rot, top, left, hide} = 마지막으로 보던 상태 */
+let db = { items: [], open: [], active: null };
+const tabs = new Map();   // 열려 있는 탭 중 불러온 것: id -> 탭
+let t = null;             // 지금 보고 있는 탭 (null = 프로젝트 목록)
+let defs = { color: '#ff3b6b', opacity: 0.35, width: 14 };
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const itemOf = id => db.items.find(i => i.id === id);
+const baseName = f => f.replace(/\.pdf$/i, '');
+
+/* ---------- 저장소: 프로그램(exe)에서는 파일로, 브라우저에서는 브라우저 저장소로 ---------- */
+let api = null;
+const ready = new Promise(res => {
+  if (window.pywebview && window.pywebview.api) return res();
+  window.addEventListener('pywebviewready', res, { once: true });
+  // 프로그램(exe)에서 열면 주소에 #app 이 붙어 있으므로 연결될 때까지 기다린다
+  if (location.hash !== '#app') setTimeout(res, 300);
+}).then(() => { api = window.pywebview && window.pywebview.api || null; });
+
+const toB64 = buf => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(new Blob([buf])); });
+const fromB64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
+let idbP = null;
+function idb() {
+  return idbP || (idbP = new Promise((res, rej) => {
+    const r = indexedDB.open('knitprojects', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('meta'); r.result.createObjectStore('pdf'); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+}
+async function idbDo(store, fn) {
+  const d = await idb();
+  return new Promise(res => { const q = fn(d.transaction(store, 'readwrite').objectStore(store)); q.onsuccess = () => res(q.result); q.onerror = () => res(null); });
+}
+const S = {
+  async loadDb() {
+    try { if (api) { const s = await api.db_get(); return s ? JSON.parse(s) : null; } return await idbDo('meta', o => o.get('db')); } catch (e) { return null; }
+  },
+  saveDb() {
+    const s = JSON.stringify(db);
+    try { api ? api.db_set(s) : idbDo('meta', o => o.put(JSON.parse(s), 'db')); } catch (e) {}
+  },
+  async pick() {
+    if (api) { const r = await api.pick_pdf(); return r ? { file: r.name, size: r.size, buf: fromB64(r.data), pending: true } : null; }
+    return new Promise(res => {
+      const inp = $('file');
+      inp.onchange = () => { const f = inp.files[0]; inp.value = ''; if (!f) return res(null); f.arrayBuffer().then(buf => res({ file: f.name, size: f.size, buf })); };
+      inp.click();
+    });
+  },
+  async commit(id, src) {
+    if (api) return api.pdf_commit(id, src.pending ? null : await toB64(src.buf));
+    return idbDo('pdf', o => o.put(src.buf, id));
+  },
+  async pdf(id) {
+    try { if (api) { const s = await api.pdf_load(id); return s ? fromB64(s) : null; } return await idbDo('pdf', o => o.get(id)); } catch (e) { return null; }
+  },
+  remove(id) { try { api ? api.pdf_delete(id) : idbDo('pdf', o => o.delete(id)); } catch (e) {} },
+};
+async function kvGet(k) {
+  try { const s = api ? await api.kv_get(k) : localStorage.getItem(k); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+}
+function kvSet(k, v) {
+  try { const s = JSON.stringify(v); api ? api.kv_set(k, s) : localStorage.setItem(k, s); } catch (e) {}
+}
+let dbT;
+function saveDb() { clearTimeout(dbT); dbT = setTimeout(S.saveDb, 300); }
+let defT;
+function saveDefs() { clearTimeout(defT); defT = setTimeout(() => kvSet('defs', defs), 300); }
+/* 탭의 지금 상태를 프로젝트에 기록 */
+function save(T = t) {
+  if (!T || !T.doc) return;
+  const visible = T === t;
+  const st = T.item.state || {};
+  T.item.state = {
+    lines: T.lines, page: T.cur, scale: T.scale, rot: T.rot, hide: T.hide,
+    top: visible ? T.view.scrollTop : (T.top ?? st.top), left: visible ? T.view.scrollLeft : (T.left ?? st.left),
+  };
+  T.item.opened = Date.now();
+  saveDb();
+}
+
+/* ---------- 대화 상자 ---------- */
+function modal({ title, text = '', input = null, ok = '확인', danger = false, cancel = true }) {
+  return new Promise(res => {
+    $('mc').hidden = !cancel;
+    $('mt').textContent = title; $('mp').textContent = text; $('mp').hidden = !text;
+    $('mi').hidden = input == null; $('mi').value = input ?? '';
+    $('mo').textContent = ok; $('mo').classList.toggle('danger', danger);
+    $('modal').hidden = false;
+    setTimeout(() => { if (input != null) { $('mi').focus(); $('mi').select(); } else $('mo').focus(); });
+    const done = v => { $('modal').hidden = true; $('mbox').onsubmit = $('mc').onclick = $('modal').onpointerdown = $('modal').onkeydown = null; res(v); };
+    $('mbox').onsubmit = e => { e.preventDefault(); done(input != null ? $('mi').value.trim() || input : true); };
+    $('mc').onclick = () => done(null);
+    $('modal').onpointerdown = e => { if (e.target === $('modal')) done(null); };
+    $('modal').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') done(null); };
+  });
+}
+
+/* ---------- 프로젝트 만들기 ---------- */
+async function makeThumb(d) {
+  try {
+    const p = await d.getPage(1), v0 = p.getViewport({ scale: 1 });
+    const vp = p.getViewport({ scale: 400 / v0.width });
+    const c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.min(Math.floor(vp.height), 800);
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    await p.render({ canvasContext: ctx, viewport: vp }).promise;
+    return c.toDataURL('image/jpeg', 0.8);
+  } catch (e) { return null; }
+}
+let creating = false;
+async function newProject(src) {
+  if (creating || !lib) return;
+  creating = true;
+  try {
+    src = src || await S.pick();
+    if (!src) return;
+    let d;
+    try { d = await lib.getDocument({ data: new Uint8Array(src.buf.slice(0)), ...PDF_OPT }).promise; }
+    catch (e) { await modal({ title: 'PDF를 열 수 없습니다', text: src.file + '\n' + e.message, ok: '닫기', cancel: false }); return; }
+    const name = await modal({ title: '새 프로젝트', text: src.file, input: baseName(src.file), ok: '만들기' });
+    if (name == null) { d.destroy(); return; }
+    const thumb = await makeThumb(d), pages = d.numPages;
+    d.destroy();
+    // 예전 버전에서 같은 PDF에 그어 둔 선이 있으면 이어서 쓴다
+    const old = await kvGet('doc:' + src.file + ':' + src.size);
+    const id = uid(), now = Date.now();
+    const item = { id, name, file: src.file, size: src.size, pages, created: now, opened: now, thumb,
+      state: old ? { lines: old.lines || [], page: old.page || 1, scale: old.scale, rot: old.rot || 0 } : null };
+    await S.commit(id, src);
+    db.items.push(item);
+    S.saveDb();
+    openProject(id);
+  } finally { creating = false; }
+}
+$('newp').onclick = $('newp2').onclick = $('plus').onclick = () => newProject();
+document.addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drop'); });
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); });
+document.addEventListener('drop', async e => {
+  e.preventDefault(); document.body.classList.remove('drop');
+  const f = [...e.dataTransfer.files].find(f => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name));
+  if (f) newProject({ file: f.name, size: f.size, buf: await f.arrayBuffer() });
+});
+
+/* ---------- 프로젝트 목록 ---------- */
+function fmtDate(ms) {
+  if (!ms) return '';
+  const d = new Date(ms), n = new Date();
+  if (d.toDateString() === n.toDateString()) return '오늘 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  return (d.getFullYear() !== n.getFullYear() ? d.getFullYear() + '년 ' : '') + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+}
+function renderHome() {
+  const items = [...db.items].sort((a, b) => (b.opened || 0) - (a.opened || 0));
+  $('grid').innerHTML = items.map(i => `
+    <div class="card" data-id="${i.id}" title="${esc(i.file)}">
+      <div class="th">${i.thumb ? `<img src="${i.thumb}" alt="">` : ''}</div>
+      <div class="meta"><div class="name">${esc(i.name)}</div>
+        <div class="sub">${(i.state && i.state.page) || 1} / ${i.pages}쪽 · ${fmtDate(i.opened)}</div></div>
+      <div class="acts"><button class="ren" title="이름 바꾸기">${ICON.pen}</button><button class="rm" title="삭제">${ICON.bin}</button></div>
+    </div>`).join('');
+  $('grid').hidden = !items.length;
+  $('none').hidden = !!items.length;
+}
+$('grid').addEventListener('click', e => {
+  const card = e.target.closest('.card'); if (!card) return;
+  const id = card.dataset.id;
+  if (e.target.closest('.ren')) return renameInline(card, id);
+  if (e.target.closest('.rm')) return removeProject(id);
+  if (e.target.closest('input')) return;
+  openProject(id);
+});
+function renameInline(card, id) {
+  const it = itemOf(id), box = card.querySelector('.name');
+  box.innerHTML = '<input>';
+  const inp = box.firstChild; inp.value = it.name; inp.focus(); inp.select();
+  let fin = false;
+  const end = keep => {
+    if (fin) return; fin = true;
+    const v = inp.value.trim();
+    if (keep && v && v !== it.name) { it.name = v; S.saveDb(); renderTabs(); }
+    renderHome();
+  };
+  inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') end(true); if (e.key === 'Escape') end(false); };
+  inp.onblur = () => end(true);
+}
+async function removeProject(id) {
+  const it = itemOf(id); if (!it) return;
+  const ok = await modal({ title: '프로젝트 삭제', text: `「${it.name}」 프로젝트를 삭제할까요? 그어 둔 안내선과 진행 상태도 함께 지워집니다. 원본 PDF 파일은 그대로 남습니다.`, ok: '삭제', danger: true });
+  if (!ok) return;
+  if (db.open.includes(id)) closeTab(id);
+  db.items = db.items.filter(i => i.id !== id);
+  S.remove(id); S.saveDb(); renderHome();
+}
+
+/* ---------- 탭 ---------- */
+function renderTabs() {
+  db.open = db.open.filter(id => itemOf(id));
+  $('tabs').innerHTML = db.open.map(id => {
+    const it = itemOf(id);
+    return `<div class="tab${t && t.id === id ? ' on' : ''}" data-id="${id}" title="${esc(it.name)}"><span>${esc(it.name)}</span><button class="x" title="닫기 (Ctrl+W)">${ICON.x}</button></div>`;
+  }).join('');
+  $('home').classList.toggle('on', !t);
+}
+$('tabs').addEventListener('click', e => {
+  const tab = e.target.closest('.tab'); if (!tab) return;
+  if (e.target.closest('.x')) closeTab(tab.dataset.id); else activate(tab.dataset.id);
+});
+$('tabs').addEventListener('auxclick', e => { const tab = e.target.closest('.tab'); if (tab && e.button === 1) closeTab(tab.dataset.id); });
+$('home').onclick = () => activate(null);
+
+function openProject(id) {
+  if (!db.open.includes(id)) db.open.push(id);
+  activate(id);
+}
+let activating = 0;
+async function activate(id) {
+  const my = ++activating;
+  if (t) { t.top = t.view.scrollTop; t.left = t.view.scrollLeft; save(t); t.view.hidden = true; }
+  $('pal').hidden = true;
+  t = null;
+  if (id && !tabs.has(id)) {
+    renderTabs();
+    const T = await loadTab(id);
+    if (my !== activating) return;
+    if (!T) { db.open = db.open.filter(x => x !== id); id = null; }
+  }
+  t = id ? tabs.get(id) : null;
+  db.active = id || null;
+  $('homeview').hidden = !!t;
+  $('tools').hidden = !t;
+  if (t) {
+    t.view.hidden = false;
+    if (!t.shown) { t.shown = true; firstShow(t); }
+    else { t.view.scrollTop = t.top || 0; t.view.scrollLeft = t.left || 0; }
+    $('pn').textContent = '/ ' + t.doc.numPages; $('pg').value = t.cur;
+    $('zm').textContent = Math.round(t.scale * 100) + '%';
+    syncEye(); syncCtl();
+  } else renderHome();
+  renderTabs();
+  const title = t ? t.item.name + ' - 뜨개 도안 뷰어' : '뜨개 도안 뷰어';
+  document.title = title;
+  if (api && api.set_title) api.set_title(title);
+  S.saveDb();
+}
+function closeTab(id) {
+  const T = tabs.get(id);
+  if (T) {
+    if (T === t) { T.top = T.view.scrollTop; T.left = T.view.scrollLeft; }
+    save(T);
+    T.io.disconnect(); T.doc.destroy(); T.view.remove(); tabs.delete(id);
+  }
+  const i = db.open.indexOf(id);
+  db.open = db.open.filter(x => x !== id);
+  if (t && t.id === id) { t = null; activate(db.open[Math.min(i, db.open.length - 1)] || null); }
+  else { renderTabs(); S.saveDb(); }
+}
+
+/* 탭 하나 = PDF 하나 + 자기 화면 */
+async function loadTab(id) {
+  const item = itemOf(id); if (!item || !lib) return null;
+  const buf = await S.pdf(id);
+  let d = null;
+  if (buf) try { d = await lib.getDocument({ data: new Uint8Array(buf), ...PDF_OPT }).promise; } catch (e) {}
+  if (!d) { await modal({ title: '도안을 열 수 없습니다', text: `「${item.name}」의 PDF 사본을 찾지 못했습니다.`, ok: '닫기', cancel: false }); return null; }
+  const view = document.createElement('main');
+  view.className = 'view'; view.hidden = true;
+  const box = document.createElement('div'); box.className = 'pages'; view.appendChild(box);
+  views.appendChild(view);
+  const st = item.state || {};
+  const T = { id, item, doc: d, view, box, pages: [], scale: st.scale || 0, rot: st.rot || 0, lines: st.lines || [],
+    sel: null, cur: st.page || 1, hide: !!st.hide, drag: null, shown: false, top: st.top, left: st.left };
+  T.io = new IntersectionObserver(es => es.forEach(e => {
+    const p = T.pages[+e.target.dataset.i]; if (!p) return;
+    p.vis = e.isIntersecting; if (p.vis) draw(T, p);
+  }), { root: view, rootMargin: '600px 200px' });
+  for (let i = 1; i <= d.numPages; i++) {
+    const page = await d.getPage(i);
+    const wrap = document.createElement('div');
+    wrap.className = 'pw'; wrap.dataset.i = i - 1;
+    box.appendChild(wrap);
+    T.pages.push({ page, wrap, canvas: null, at: '', busy: false, vis: false });
+  }
+  view.classList.toggle('hide', T.hide);
+  bindView(T);
+  tabs.set(id, T);
+  return T;
+}
+function firstShow(T) {
+  if (T.scale) layout(T); else fitWidth(T);
+  T.pages.forEach(p => T.io.observe(p.wrap));
+  if (T.top != null) { T.view.scrollTop = T.top; T.view.scrollLeft = T.left || 0; }
+  else goTo(T, T.cur, true);
+}
+
+/* ---------- 렌더링 ---------- */
+const vpOf = (T, p, s) => p.page.getViewport({ scale: s, rotation: (p.page.rotate + T.rot) % 360 });
+function layout(T) {
+  T.pages.forEach(p => {
+    const vp = vpOf(T, p, T.scale);
+    p.wrap.style.width = Math.floor(vp.width) + 'px';
+    p.wrap.style.height = Math.floor(vp.height) + 'px';
+  });
+  if (T === t) $('zm').textContent = Math.round(T.scale * 100) + '%';
+  renderLines(T);
+  clearTimeout(T.lt);
+  T.lt = setTimeout(() => T.pages.forEach(p => p.vis && draw(T, p)), 150);
+}
+async function draw(T, p) {
+  const want = T.scale + ':' + T.rot;
+  if (p.at === want || p.busy) return;
+  p.busy = true;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const base = vpOf(T, p, T.scale), maxPx = 16e6;
+  if (base.width * base.height * dpr * dpr > maxPx) dpr = Math.sqrt(maxPx / (base.width * base.height));
+  const vp = vpOf(T, p, T.scale * dpr);
+  const c = document.createElement('canvas');
+  c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+  try {
+    await p.page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    if (p.canvas) p.canvas.remove();
+    p.wrap.prepend(c); p.canvas = c; p.at = want;
+  } catch (e) {}
+  p.busy = false;
+  if (p.at !== T.scale + ':' + T.rot && p.vis) draw(T, p);
+}
+
+/* ---------- 확대·이동 ---------- */
+function setScale(ns, ax, ay) {
+  const T = t; if (!T) return;
+  ns = clamp(ns, 0.25, 6);
+  const v = T.view, r = v.getBoundingClientRect();
+  ax = ax == null ? r.width / 2 : ax - r.left;
+  ay = ay == null ? r.height / 2 : ay - r.top;
+  const k = ns / T.scale;
+  const sx = (v.scrollLeft + ax) * k - ax, sy = (v.scrollTop + ay) * k - ay;
+  T.scale = ns; layout(T);
+  v.scrollLeft = sx; v.scrollTop = sy;
+  save();
+}
+function fitWidth(T = t) {
+  if (!T) return;
+  const w = Math.max(...T.pages.map(p => vpOf(T, p, 1).width));
+  const sb = T.view.offsetWidth - T.view.clientWidth ? 0 : 18;
+  T.scale = clamp((T.view.clientWidth - 32 - sb) / w, 0.25, 6);
+  layout(T); save(T);
+}
+function goTo(T, n, instant) {
+  if (!T) return;
+  n = clamp(Math.round(n) || 1, 1, T.pages.length);
+  T.view.scrollTo({ top: T.pages[n - 1].wrap.offsetTop - 12, behavior: instant ? 'auto' : 'smooth' });
+  T.cur = n; if (T === t) $('pg').value = n;
+}
+function bindView(T) {
+  const v = T.view;
+  let st;
+  v.addEventListener('scroll', () => {
+    if (T !== t) return;
+    const y = v.scrollTop + v.clientHeight * 0.35;
+    let n = 1;
+    T.pages.forEach((p, i) => { if (p.wrap.offsetTop <= y) n = i + 1; });
+    if (n !== T.cur) { T.cur = n; if (document.activeElement !== $('pg')) $('pg').value = n; }
+    clearTimeout(st); st = setTimeout(() => save(T), 250);
+  });
+  v.addEventListener('wheel', e => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    setScale(T.scale * Math.exp(-e.deltaY * 0.0025), e.clientX, e.clientY);
+  }, { passive: false });
+  bindDrag(T);
+}
+$('prev').onclick = () => t && goTo(t, t.cur - 1);
+$('next').onclick = () => t && goTo(t, t.cur + 1);
+$('pg').onchange = e => t && goTo(t, +e.target.value);
+$('pg').onkeydown = e => { if (e.key === 'Enter') { t && goTo(t, +e.target.value); e.target.blur(); } };
+$('pg').onfocus = e => e.target.select();
+$('zi').onclick = () => t && setScale(t.scale * 1.2);
+$('zo').onclick = () => t && setScale(t.scale / 1.2);
+$('zm').onclick = () => setScale(1);
+$('fit').onclick = () => fitWidth();
+$('rot').onclick = () => {
+  const T = t; if (!T) return;
+  const n = T.cur;
+  T.rot = (T.rot + 90) % 360;
+  T.lines.forEach(l => { if (l.dir === 'h') { l.dir = 'v'; l.pos = 1 - l.pos; } else l.dir = 'h'; });
+  layout(T); save();
+  requestAnimationFrame(() => goTo(T, n, true));
+};
+function syncEye() {
+  const h = t && t.hide;
+  $('eye').style.color = h ? 'var(--mut)' : '';
+  $('eye').innerHTML = h ? ICON.eyeOff : ICON.eye;
+}
+$('eye').onclick = () => {
+  if (!t) return;
+  t.hide = !t.hide; t.view.classList.toggle('hide', t.hide);
+  syncEye(); save();
+};
+
+/* ---------- 안내선 ---------- */
+function styleLine(T, el, l) {
+  const th = Math.max(1, l.width * T.scale), bar = el.firstChild;
+  bar.style.background = rgba(l.color, l.opacity);
+  if (l.dir === 'h') { el.style.top = l.pos * 100 + '%'; el.style.height = Math.max(20, th + 10) + 'px'; bar.style.height = th + 'px'; }
+  else { el.style.left = l.pos * 100 + '%'; el.style.width = Math.max(20, th + 10) + 'px'; bar.style.width = th + 'px'; }
+}
+function renderLines(T) {
+  T.box.querySelectorAll('.gl').forEach(e => e.remove());
+  T.lines.forEach(l => {
+    const p = T.pages[l.page]; if (!p) return;
+    const el = document.createElement('div');
+    el.className = 'gl ' + l.dir + (l.id === T.sel ? ' on' : '');
+    el.dataset.id = l.id;
+    el.appendChild(document.createElement('i'));
+    styleLine(T, el, l);
+    p.wrap.appendChild(el);
+  });
+}
+const elOf = (T, id) => T.box.querySelector(`.gl[data-id="${id}"]`);
+const lineOf = (T, id) => T && T.lines.find(l => l.id === id);
+function select(T, id) {
+  T.sel = id;
+  T.box.querySelectorAll('.gl').forEach(e => e.classList.toggle('on', e.dataset.id === id));
+  syncCtl();
+}
+function syncCtl() {
+  const l = t && lineOf(t, t.sel), s = l || defs;
+  $('tgt').textContent = l ? '선택한 선' : '새 선';
+  $('tgt').classList.toggle('on', !!l);
+  $('swc').style.background = s.color;
+  $('cust').value = s.color;
+  $('pal').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.c === s.color));
+  $('th').value = s.width; $('thv').textContent = s.width;
+  $('op').value = Math.round(s.opacity * 100); $('opv').textContent = Math.round(s.opacity * 100) + '%';
+  $('del').disabled = !l;
+}
+function addLine(dir) {
+  const T = t; if (!T) return;
+  if (T.hide) { T.hide = false; T.view.classList.remove('hide'); syncEye(); }
+  const p = T.pages[T.cur - 1];
+  let pos = 0.5;
+  if (dir === 'h') {
+    const r = p.wrap.getBoundingClientRect(), v = T.view.getBoundingClientRect();
+    pos = clamp((v.top + v.height / 2 - r.top) / r.height, 0.02, 0.98);
+  }
+  const l = { id: uid(), page: T.cur - 1, dir, pos, color: defs.color, opacity: defs.opacity, width: defs.width };
+  T.lines.push(l); T.sel = l.id; renderLines(T); syncCtl(); save();
+}
+$('addH').onclick = () => addLine('h');
+$('addV').onclick = () => addLine('v');
+function edit(fn) {
+  const l = lineOf(t, t && t.sel);
+  fn(l || defs);
+  if (l) { const el = elOf(t, l.id); if (el) styleLine(t, el, l); save(); }
+  else saveDefs();
+  syncCtl();
+}
+$('pal').innerHTML = COLORS.map(c => `<button data-c="${c}" style="background:${c}" title="${c}"></button>`).join('')
+  + '<label>직접 고르기<input type="color" id="cust"></label>';
+$('pal').addEventListener('click', e => { const c = e.target.dataset && e.target.dataset.c; if (c) { edit(s => s.color = c); $('pal').hidden = true; } });
+$('cust').oninput = e => edit(s => s.color = e.target.value);
+$('swb').onclick = e => { e.stopPropagation(); $('pal').hidden = !$('pal').hidden; };
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.sw')) $('pal').hidden = true; });
+$('th').oninput = e => edit(s => s.width = +e.target.value);
+$('op').oninput = e => edit(s => s.opacity = +e.target.value / 100);
+function delSel() {
+  const T = t; if (!T || !T.sel) return;
+  T.lines = T.lines.filter(l => l.id !== T.sel); T.sel = null; renderLines(T); syncCtl(); save();
+}
+$('del').onclick = delSel;
+
+/* 끌어서 옮기기: 가로선은 위아래로만, 세로선은 좌우로만 */
+function bindDrag(T) {
+  const box = T.box;
+  box.addEventListener('pointerdown', e => {
+    const el = e.target.closest('.gl');
+    if (!el) { select(T, null); return; }
+    e.preventDefault();
+    const l = lineOf(T, el.dataset.id);
+    select(T, l.id);
+    el.setPointerCapture(e.pointerId);
+    T.drag = { l, el, id: e.pointerId, page: l.page, pos: l.pos };
+    el.classList.add('moving');
+  });
+  box.addEventListener('pointermove', e => {
+    const dr = T.drag;
+    if (!dr || e.pointerId !== dr.id) return;
+    const { l, el } = dr;
+    const home = T.pages[l.page].wrap.getBoundingClientRect();
+    if (l.dir === 'h') {
+      let best = l.page, bd = Infinity;
+      T.pages.forEach((p, i) => {
+        const r = p.wrap.getBoundingClientRect();
+        const d = e.clientY < r.top ? r.top - e.clientY : e.clientY > r.bottom ? e.clientY - r.bottom : 0;
+        if (d < bd) { bd = d; best = i; }
+      });
+      const r = T.pages[best].wrap.getBoundingClientRect();
+      const y = clamp(e.clientY, r.top, r.bottom);
+      dr.page = best; dr.pos = (y - r.top) / r.height;
+      el.style.top = (y - home.top) + 'px';
+    } else {
+      const x = clamp(e.clientX, home.left, home.right);
+      dr.pos = (x - home.left) / home.width;
+      el.style.left = (x - home.left) + 'px';
+    }
+  });
+  const end = e => {
+    const dr = T.drag;
+    if (!dr || e.pointerId !== dr.id) return;
+    dr.l.page = dr.page; dr.l.pos = dr.pos;
+    T.drag = null; renderLines(T); save(T);
+  };
+  box.addEventListener('pointerup', end);
+  box.addEventListener('pointercancel', end);
+}
+
+/* 키보드 */
+document.addEventListener('keydown', e => {
+  if (!$('modal').hidden) return;
+  const ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl && e.key.toLowerCase() === 'o') { e.preventDefault(); newProject(); return; }
+  if (ctrl && e.key === 'Tab') {
+    e.preventDefault();
+    const ids = [null, ...db.open], i = ids.indexOf(t ? t.id : null);
+    activate(ids[(i + (e.shiftKey ? -1 : 1) + ids.length) % ids.length]);
+    return;
+  }
+  if (ctrl && e.key.toLowerCase() === 'w') { e.preventDefault(); if (t) closeTab(t.id); return; }
+  if (!t) return;
+  if (ctrl && (e.key === '=' || e.key === '+')) { e.preventDefault(); setScale(t.scale * 1.2); return; }
+  if (ctrl && e.key === '-') { e.preventDefault(); setScale(t.scale / 1.2); return; }
+  if (ctrl && e.key === '0') { e.preventDefault(); setScale(1); return; }
+  if (e.target.matches('input')) return;
+  if (ctrl || e.altKey) return;
+  const T = t, l = lineOf(T, T.sel);
+  const k = e.key.toLowerCase();
+  if (k === 'h' || k === 'ㅗ') { addLine('h'); return; }
+  if (k === 'v' || k === 'ㅍ') { addLine('v'); return; }
+  if (l && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); delSel(); return; }
+  if (e.key === 'Escape') { select(T, null); $('pal').hidden = true; return; }
+  if (l && /^Arrow/.test(e.key)) {
+    const r = T.pages[l.page].wrap.getBoundingClientRect();
+    const step = e.shiftKey ? 10 : 1;
+    if (l.dir === 'h' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) l.pos = clamp(l.pos + (e.key === 'ArrowUp' ? -step : step) / r.height, 0, 1);
+    else if (l.dir === 'v' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) l.pos = clamp(l.pos + (e.key === 'ArrowLeft' ? -step : step) / r.width, 0, 1);
+    else return;
+    e.preventDefault(); styleLine(T, elOf(T, l.id), l); save();
+    return;
+  }
+  if (e.key === 'PageDown') { e.preventDefault(); goTo(T, T.cur + 1); }
+  if (e.key === 'PageUp') { e.preventDefault(); goTo(T, T.cur - 1); }
+});
+
+window.addEventListener('resize', () => { if (t) t.pages.forEach(p => p.vis && draw(t, p)); });
+
+/* Mac에서는 단축키 안내를 ⌘ 로 (Ctrl+Tab 은 그대로) */
+if (/Mac/.test(navigator.platform)) {
+  document.querySelectorAll('[title*="Ctrl+"]').forEach(e => e.title = e.title.replace('Ctrl+', '⌘'));
+  document.querySelectorAll('#keys kbd').forEach(k => { if (k.textContent === 'Ctrl' && !/Tab/.test(k.parentElement.textContent)) k.textContent = '⌘'; });
+  const _rt = renderTabs;
+  renderTabs = () => { _rt(); document.querySelectorAll('.tab .x').forEach(b => b.title = '닫기 (⌘W)'); };
+}
+
+/* 시작: 지난번에 열어 둔 탭과 보던 프로젝트를 그대로 */
+syncCtl(); syncEye();
+ready.then(async () => {
+  Object.assign(defs, await kvGet('defs') || {});
+  syncCtl();
+  const saved = await S.loadDb();
+  if (saved && Array.isArray(saved.items)) db = { items: saved.items, open: saved.open || [], active: saved.active || null };
+  db.open = db.open.filter(id => itemOf(id));
+  renderHome();
+  activate(db.active && db.open.includes(db.active) ? db.active : null);
+});
+}
+</script>
+</body>
+</html>
